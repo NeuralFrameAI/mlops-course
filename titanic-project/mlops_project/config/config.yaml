@@ -6,8 +6,13 @@ project:
 paths:
   raw_data: data/raw/Titanic-Dataset.csv
   processed_dir: data/processed
+  monitoring_dir: data/monitoring
+  drift_reference_dir: data/drift_reference
   models_dir: models
+  model_registry_dir: models/registry
+  model_metadata_dir: models/metadata
   logs_dir: logs
+  reports_dir: monitoring/drift_reports
 
 training:
   target_column: Survived
@@ -25,10 +30,49 @@ model:
     random_state: 42
     n_jobs: -1
 
+monitoring:
+  metrics_window: 250
+  data_drift:
+    ks_pvalue_threshold: 0.05
+    psi_threshold: 0.2
+    mean_std_threshold: 0.15
+  model_drift:
+    accuracy_threshold: 0.75
+    confidence_drop_threshold: 0.12
+    trend_window: 100
+
 logging:
   experiments_file: logs/experiments.json
   model_metadata_file: logs/model_metadata.json
   data_versions_file: logs/data_versions.json
+  training_log: logs/training.log
+  prediction_log: logs/prediction.log
+  drift_log: logs/drift.log
+  metrics_log: logs/metrics.log
+  api_log: logs/api.log
+  cicd_log: logs/cicd.log
+  s3_log: logs/s3.log
+
+aws:
+  region: us-east-1
+  bucket_name: mlops-titanic
+  base_prefix: titanic
+
+model_registry:
+  registry_file: models/registry/model_registry.json
+  max_versions: 25
+
+drift_thresholds:
+  data_drift_score: 0.6
+  model_drift_score: 0.5
+
+alerting:
+  slack_webhook: ""
+  email_recipients: []
+  severity_levels:
+    high: 0.8
+    medium: 0.6
+    low: 0.4
 
 mlflow:
   tracking_uri: mlruns

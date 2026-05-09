@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from fastapi import FastAPI, HTTPException
 
+from api.middleware import observability_middleware
 from api.schemas import EvaluateResponse, PredictRequest, PredictResponse, TrainResponse
+from pipelines.prediction_pipeline import run_prediction_pipeline
+from pipelines.training_pipeline import run_training_pipeline
 from src.evaluate import evaluate_latest
-from src.predict import predict_batch
-from src.train import run as train_run
 
 
 app = FastAPI(title="Titanic Survival Prediction API")
+app.middleware("http")(observability_middleware)
 
 
 @app.get("/")
@@ -24,7 +26,7 @@ def predict(request: PredictRequest):
     # Predict survival based on passenger features
     try:
         payload = [item.model_dump() for item in request.passengers]
-        result = predict_batch(payload)
+        result = run_prediction_pipeline(payload)
         return PredictResponse(**result)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -34,7 +36,7 @@ def predict(request: PredictRequest):
 def train_model():
     # Trigger a training run and return the model artifact reference
     try:
-        model_path = train_run()
+        model_path = run_training_pipeline()
         return TrainResponse(model_version=model_path.name, model_path=str(model_path))
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc))

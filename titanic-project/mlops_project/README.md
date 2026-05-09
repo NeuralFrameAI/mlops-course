@@ -1,145 +1,148 @@
-<!-- Project documentation and usage guide -->
-# Titanic MLOps Project
+<!-- Enterprise-grade MLOps documentation -->
+# Titanic Enterprise MLOps Platform
 
-## Project Overview
-This project converts a notebook-based Titanic survival model into a production-ready MLOps pipeline. The system includes modular data processing, feature engineering, reproducible training, model and data versioning, experiment tracking, and a FastAPI inference service.
+This repository is a production-style, educational MLOps system built around the Titanic dataset. It demonstrates how real organizations structure ML platforms with observability, monitoring, drift detection, CI/CD, and artifact management.
 
-## Architecture
-Data (raw -> processed) -> Feature Engineering -> Train + Evaluate -> Model Registry (versioned) -> API -> Monitoring/Logging
+## Architecture Overview
+The project is intentionally modular and config-driven. Each layer exists to mirror real enterprise ML platforms.
 
-## Setup Instructions
-1. Create and activate a virtual environment.
-2. Install dependencies:
+```mermaid
+flowchart LR
+    A[Raw Data] --> B[Data Pipeline]
+    B --> C[Feature Engineering]
+    C --> D[Training Pipeline]
+    D --> E[Model Registry]
+    E --> F[FastAPI Inference]
+    F --> G[Monitoring Pipeline]
+    G --> H[Drift Reports + Metrics]
+    H --> I[S3 Artifact Store]
+    D --> J[MLflow Tracking]
+```
+
+## Folder Structure
+- api/: FastAPI service, middleware, and schemas.
+- config/: Centralized config for paths, thresholds, logging, and cloud settings.
+- data/: Raw, processed, monitoring snapshots, and drift reference data.
+- logs/: Structured logs for training, inference, drift, metrics, and API requests.
+- models/: Versioned models, registry metadata, and local model artifacts.
+- monitoring/: Data drift, model drift, metrics tracking, and alerts.
+- pipelines/: Training, prediction, and monitoring orchestration.
+- utils/: Shared utilities for logging, metrics, drift, and S3.
+- .github/workflows/: CI/CD pipelines for ML automation.
+
+## Logging System
+Logs are structured JSON with service-level separation and rotating file handlers. This enables ingestion into ELK/OpenSearch and makes debugging production incidents faster.
+
+Example log (prediction service):
+```json
+{
+  "timestamp": "2026-05-09T10:32:11",
+  "service": "prediction_service",
+  "level": "INFO",
+  "model_version": "v3",
+  "latency_ms": 21,
+  "message": "Prediction generated successfully"
+}
+```
+
+Why this matters:
+- JSON logs are machine-readable, essential for SIEM and observability tooling.
+- Rotating files protect disk usage while preserving audit trails.
+- Separate log streams match real-world service boundaries.
+
+## Drift Detection
+The monitoring layer compares reference training distributions to new production snapshots using:
+- KS test (distribution change)
+- PSI (population shift)
+- Mean/Std deviation deltas
+
+Artifacts produced:
+- PNG histograms per feature
+- Plotly drift heatmap HTML
+- Evidently report (HTML)
+- JSON drift summary
+
+## Monitoring
+Monitoring covers operational, ML, and business metrics:
+- System: CPU, memory
+- ML: prediction count, drift score, confidence trend
+- Business: failure rate, suspicious inputs
+
+## Metrics Tracking
+Metrics are persisted as JSON and CSV to support both dashboards and quick local inspection. This mirrors how teams push metrics to time-series databases.
+
+## CI/CD Pipeline
+The GitHub Actions pipeline runs linting, data pipeline, training, evaluation, and artifact collection. ML pipelines are heavier than standard CI because model training is part of the verification process.
+
+## S3 Storage
+Artifacts are uploaded to a versioned S3 path:
+```
+s3://mlops-titanic/titanic/models/v1/model.joblib
+s3://mlops-titanic/titanic/metrics/metrics_snapshot.json
+s3://mlops-titanic/titanic/drift_reports/data_drift_summary.json
+```
+
+This is how real teams ensure reproducibility and enable rollback.
+
+## Model Registry
+The local registry tracks version, accuracy, data version, and timestamps. It is a lightweight analogue to MLflow Model Registry.
+
+## Running Locally
+1. Install dependencies:
    ```bash
    pip install -r requirements.txt
    ```
-3. Place the raw dataset at:
+2. Add raw data:
    ```
    data/raw/Titanic-Dataset.csv
    ```
-
-## MLflow Tracking
-This project logs every training run to MLflow for experiment tracking.
-Start the MLflow UI from the project root:
-```bash
-mlflow server --backend-store-uri sqlite:////app/mlflow/mlflow.db --default-artifact-root /app/mlruns --host 0.0.0.0 --port 8000
-```
-Open http://localhost:8000 to explore runs, parameters, metrics, and artifacts.
-If you see a 403 error about an invalid Host header, ensure you open the UI at http://localhost:8000
-and that MLflow is started with allowed hosts for `mlflow,mlflow:8000,localhost,localhost:8000,127.0.0.1,127.0.0.1:8000`.
-
-## DVC Integration
-This project includes a DVC pipeline definition in dvc.yaml. Initialize DVC once:
-```bash
-dvc init
-```
-Then run the pipeline:
-```bash
-dvc repro
-```
-This will execute the data pipeline and training stages with tracked dependencies.
-
-## Running the Pipeline
-1. Run the data pipeline:
+3. Run training:
    ```bash
    python -m src.data_pipeline
-   ```
-2. Train and evaluate the model:
-   ```bash
-   python -m src.train
-   ```
-3. (Optional) Evaluate a specific model:
-   ```bash
-   python -m src.evaluate
+   python -m pipelines.training_pipeline
    ```
 
-## Pipeline Execution Commands
-- Data pipeline:
-   ```bash
-   python -m src.data_pipeline
-   ```
-- Training pipeline:
-   ```bash
-   python -m src.train
-   ```
-- Evaluation pipeline (latest model + matching data version):
-   ```bash
-   python -c "from src.evaluate import evaluate_latest; print(evaluate_latest())"
-   ```
-
-## Running Tests
-Execute unit tests with:
+## Running Monitoring
 ```bash
-pytest -q
+python -m pipelines.monitoring_pipeline
 ```
 
-## Makefile Shortcuts
-If you have Make installed, use:
+## Running Drift Analysis
 ```bash
-make setup
-make data
-make train
-make test
-make api
-make mlflow-ui
+python -m monitoring.data_drift
+python -m monitoring.model_drift
 ```
 
-## Running the API
-Start the FastAPI server:
+## Running API
 ```bash
 uvicorn api.app:app --host 0.0.0.0 --port 5000
 ```
 
-### API Endpoints
-- `POST /predict` for inference
-- `POST /train` to trigger a training run
-- `POST /evaluate` to evaluate the latest model
-
-## Docker Usage
-1. Build the image:
-   ```bash
-   docker build -t titanic-mlops:latest .
-   ```
-2. Run the container:
-   ```bash
-   docker run -p 5000:5000 titanic-mlops:latest
-   ```
-
-## Docker Compose
-Run the API and MLflow UI together:
+## Docker Setup
 ```bash
 docker compose up --build
 ```
-Access:
 - API: http://localhost:5000
-- MLflow UI: http://localhost:8000
+- MLflow: http://localhost:8000
 
-## Example Request
-### POST /predict
+## Example Logs
 ```json
 {
-  "passengers": [
-    {
-      "PassengerId": 1,
-      "Pclass": 3,
-      "Name": "Braund, Mr. Owen Harris",
-      "Sex": "male",
-      "Age": 22,
-      "SibSp": 1,
-      "Parch": 0,
-      "Ticket": "A/5 21171",
-      "Fare": 7.25,
-      "Cabin": null,
-      "Embarked": "S"
-    }
-  ]
+  "timestamp": "2026-05-09T10:32:11",
+  "service": "drift_service",
+  "level": "INFO",
+  "drift_score": 0.72,
+  "message": "Data drift analysis completed"
 }
 ```
 
-### Example Response
-```json
-{
-  "model_version": "model_20260503_142300.joblib",
-  "predictions": [0]
-}
-```
+## Example Outputs
+- monitoring/drift_reports/data_drift_summary.json
+- monitoring/drift_reports/psi_heatmap.html
+- logs/metrics_snapshot.json
+
+## Future Improvements
+- Add feature store integration
+- Add alert routing to Slack, PagerDuty, email
+- Expand model registry metadata (lineage, approvals)
+- Add automated retraining triggers

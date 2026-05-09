@@ -4,7 +4,8 @@ FROM python:3.11-slim
 # Create working directory
 WORKDIR /app
 
-# Install system dependencies (if needed later)
+# Install system dependencies (minimal, kept lean for runtime images)
+ENV MPLBACKEND=Agg
 RUN pip install --no-cache-dir --upgrade pip
 
 # Copy project files

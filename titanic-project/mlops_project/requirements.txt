@@ -9,3 +9,9 @@ pyyaml
 mlflow
 dvc
 pytest
+boto3
+psutil
+scipy
+matplotlib
+plotly
+evidently

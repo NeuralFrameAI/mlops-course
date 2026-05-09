@@ -1,0 +1,55 @@
+name: MLOps Pipeline
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  train-evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      # Checkout the repository so workflow can access the code
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Set up Python to run training/evaluation jobs
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # Install all dependencies required for pipelines
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # Run lint checks to catch style or static errors early
+      - name: Run lint checks
+        run: |
+          python -m pip install ruff
+          ruff check .
+
+      # Execute the data pipeline and training pipeline
+      - name: Run training pipeline
+        env:
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        run: |
+          python -m src.data_pipeline
+          python -m pipelines.training_pipeline
+
+      # Run evaluation on the latest model
+      - name: Run evaluation
+        run: |
+          python -m src.evaluate
+
+      # Save logs and metrics as workflow artifacts for traceability
+      - name: Upload logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: training-logs
+          path: logs/

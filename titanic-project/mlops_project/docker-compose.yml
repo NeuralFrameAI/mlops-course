@@ -10,9 +10,14 @@ services:
       - ./models:/app/models
       - ./logs:/app/logs
       - ./mlruns:/app/mlruns
+      - ./monitoring:/app/monitoring
     environment:
       - PYTHONUNBUFFERED=1
       - MLFLOW_TRACKING_URI=http://mlflow:8000
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
+      - AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN:-}
 
   mlflow:
     build: .
@@ -25,3 +30,18 @@ services:
     environment:
       - PYTHONUNBUFFERED=1
       - MLFLOW_SERVER_ALLOWED_HOSTS=mlflow,mlflow:8000,localhost,localhost:8000,127.0.0.1,127.0.0.1:8000
+
+  monitoring:
+    build: .
+    command: python -m pipelines.monitoring_pipeline
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./monitoring:/app/monitoring
+      - ./models:/app/models
+    environment:
+      - PYTHONUNBUFFERED=1
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
+      - AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN:-}
