@@ -1,0 +1,5 @@
+# Ignore local runtime artifacts
+mlruns/
+__pycache__/
+.pytest_cache/
+*.pyc

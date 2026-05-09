@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+**/__pycache__/
+*.py[cod]
+**/*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+.env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Testing/coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Build artifacts
+dist/
+build/
+
+# Tool caches
+.mypy_cache/
+.ruff_cache/
+.pytype/
+
+# IDE/editor
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# MLflow tracking outputs
+mlops_project/mlruns/
+mlops_project/mlflow/
+
+# Logs and artifacts (keep model files under models/)
+logs/
+mlops_project/logs/
+artifacts/
+
+# Data outputs (raw data can be versioned separately)
+mlops_project/data/processed/
+
+#models
+*.pkl
+*.h5
+*.pt
+*.joblib

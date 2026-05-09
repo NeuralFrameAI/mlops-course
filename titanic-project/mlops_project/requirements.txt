@@ -1,0 +1,11 @@
+# Core ML and API dependencies
+pandas
+numpy
+scikit-learn
+fastapi
+uvicorn
+joblib
+pyyaml
+mlflow
+dvc
+pytest

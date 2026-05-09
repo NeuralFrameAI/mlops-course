@@ -1,0 +1,24 @@
+# DVC pipeline for data processing and training
+stages:
+  data_pipeline:
+    cmd: python -m src.data_pipeline
+    deps:
+      - data/raw/Titanic-Dataset.csv
+      - src/data_pipeline.py
+      - src/utils.py
+      - config/config.yaml
+    outs:
+      - data/processed
+  train:
+    cmd: python -m src.train
+    deps:
+      - data/processed
+      - src/train.py
+      - src/features.py
+      - src/evaluate.py
+      - src/utils.py
+      - config/config.yaml
+    outs:
+      - models
+      - logs/experiments.json
+      - logs/model_metadata.json
